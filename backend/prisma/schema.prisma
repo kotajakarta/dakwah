@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN_WILAYAH
+  ADMIN_CABANG
+  PETUGAS_ABSENSI
+}
+
+enum Gender {
+  IKHWAN
+  AKHWAT
+}
+
+enum StatusTekamul {
+  LULUS_TEKAMUL
+  TIDAK_TEKAMUL
+}
+
+enum StatusZikir {
+  RABITALI
+  TESBIHLI
+  BELUM_KEDUANYA
+}
+
+enum StatusNikah {
+  BELUM_MENIKAH
+  SUDAH_MENIKAH
+}
+
+enum StatusPasangan {
+  HOCA_EFENDI
+  LAINNYA
+}
+
+enum KategoriKegiatan {
+  PEMBACAAN_ZIKIR
+  KAJIAN_RUTIN
+  DAUROH
+  BAKTI_SOSIAL
+  LAINNYA
+}
+
+enum StatusAbsensi {
+  HADIR
+  IZIN
+  SAKIT
+  ALPHA
+}
+
+enum DataScope {
+  ALL
+  WILAYAH
+  CABANG
+}
+
+enum AppModuleKey {
+  DASHBOARD
+  WILAYAH_CABANG
+  ANGGOTA
+  KEGIATAN
+  ABSENSI
+  LAPORAN
+  USERS
+}
+
+model AccessScope {
+  id        String            @id @default(uuid())
+  kode      String            @unique
+  nama      String
+  deskripsi String?
+  dataScope DataScope         @default(CABANG)
+  isSystem  Boolean           @default(false)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  permissions ScopePermission[]
+  users       User[]
+
+  @@index([dataScope])
+}
+
+model ScopePermission {
+  id        String       @id @default(uuid())
+  scopeId   String
+  scope     AccessScope  @relation(fields: [scopeId], references: [id], onDelete: Cascade)
+  module    AppModuleKey
+  canView   Boolean      @default(false)
+  canCreate Boolean      @default(false)
+  canUpdate Boolean      @default(false)
+  canDelete Boolean      @default(false)
+
+  @@unique([scopeId, module])
+  @@index([scopeId])
+}
+
+model WilayahRef {
+  id        String      @id
+  nama      String
+  syncedAt  DateTime    @default(now())
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  cabangs CabangRef[]
+  users   User[]
+
+  @@index([nama])
+}
+
+model CabangRef {
+  id             String      @id
+  wilayahId      String?
+  wilayah        WilayahRef? @relation(fields: [wilayahId], references: [id], onDelete: SetNull)
+  nama           String
+  namaResmi      String?
+  namaGlodemy    String?
+  alamatProvName String?
+  alamatKabName  String?
+  alamatKecName  String?
+  isActive       Boolean     @default(true)
+  syncedAt       DateTime    @default(now())
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  users    User[]
+  anggota  Anggota[]
+  kegiatan Kegiatan[]
+
+  @@index([wilayahId])
+  @@index([nama])
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String
+  nama         String
+  role         Role         @default(PETUGAS_ABSENSI)
+  scopeId      String?
+  scope        AccessScope? @relation(fields: [scopeId], references: [id], onDelete: SetNull)
+  wilayahId    String?
+  wilayah      WilayahRef?  @relation(fields: [wilayahId], references: [id], onDelete: SetNull)
+  cabangId     String?
+  cabang       CabangRef?   @relation(fields: [cabangId], references: [id], onDelete: SetNull)
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  absensiDicatat Absensi[] @relation("AbsensiPencatat")
+
+  @@index([role])
+  @@index([scopeId])
+  @@index([wilayahId])
+  @@index([cabangId])
+}
+
+model Anggota {
+  id             String          @id @default(uuid())
+  cabangId       String
+  cabang         CabangRef       @relation(fields: [cabangId], references: [id], onDelete: Restrict)
+  nomorInduk     String?         @unique
+  namaLengkap    String
+  gender         Gender
+  noHp           String?
+  alamat         String?
+  tanggalLahir   DateTime?
+  statusTekamul  StatusTekamul   @default(TIDAK_TEKAMUL)
+  statusZikir    StatusZikir     @default(BELUM_KEDUANYA)
+  statusNikah    StatusNikah     @default(BELUM_MENIKAH)
+  namaPasangan   String?
+  statusPasangan StatusPasangan?
+  fotoKey        String?
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  absensi Absensi[]
+
+  @@index([cabangId])
+  @@index([gender])
+  @@index([namaLengkap])
+}
+
+model Kegiatan {
+  id           String           @id @default(uuid())
+  cabangId     String
+  cabang       CabangRef        @relation(fields: [cabangId], references: [id], onDelete: Restrict)
+  nama         String
+  kategori     KategoriKegiatan
+  deskripsi    String?
+  targetGender Gender?
+  isRutin      Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  sesi SesiKegiatan[]
+
+  @@index([cabangId])
+  @@index([kategori])
+}
+
+model SesiKegiatan {
+  id              String   @id @default(uuid())
+  kegiatanId      String
+  kegiatan        Kegiatan @relation(fields: [kegiatanId], references: [id], onDelete: Cascade)
+  tanggal         DateTime
+  lokasi          String?
+  pemimpinMateri  String?
+  catatan         String?
+  dokumentasiKeys String[] @default([])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  absensi Absensi[]
+
+  @@index([kegiatanId])
+  @@index([tanggal])
+}
+
+model Absensi {
+  id             String        @id @default(uuid())
+  sesiKegiatanId String
+  sesiKegiatan   SesiKegiatan  @relation(fields: [sesiKegiatanId], references: [id], onDelete: Cascade)
+  anggotaId      String
+  anggota        Anggota       @relation(fields: [anggotaId], references: [id], onDelete: Cascade)
+  status         StatusAbsensi
+  waktuCheckIn   DateTime?
+  keterangan     String?
+  dicatatOlehId  String?
+  dicatatOleh    User?         @relation("AbsensiPencatat", fields: [dicatatOlehId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([sesiKegiatanId, anggotaId])
+  @@index([anggotaId])
+  @@index([status])
+}

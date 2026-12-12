@@ -1,0 +1,24 @@
+{
+  "name": "dakwah-monorepo",
+  "version": "1.0.0",
+  "description": "Monorepo Aplikasi Web Divisi Dakwah (NestJS Backend + React Vite Frontend)",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "./dev.sh",
+    "dev:tailscale": "./dev.sh --tailscale",
+    "dev:tailscale-serve": "./dev.sh --tailscale-serve",
+    "dev:backend": "npm --workspace=backend run start:dev",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "build": "npm --workspace=backend run build && npm --workspace=frontend run build",
+    "typecheck": "npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck",
+    "test": "npm --workspace=backend run test",
+    "prisma:generate": "npm --workspace=backend run prisma:generate",
+    "prisma:migrate": "npm --workspace=backend run prisma:migrate",
+    "prisma:deploy": "npm --workspace=backend run prisma:deploy",
+    "prisma:seed": "npm --workspace=backend run prisma:seed"
+  }
+}
