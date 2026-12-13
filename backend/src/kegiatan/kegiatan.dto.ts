@@ -5,6 +5,7 @@ import {
   IsEnum,
   IsOptional,
   IsString,
+  MaxLength,
   MinLength,
 } from 'class-validator';
 
@@ -30,12 +31,20 @@ export class ListKegiatanQueryDto {
   search?: string;
 }
 
+export class KegiatanDetailQueryDto {
+  @IsOptional()
+  @IsString()
+  wilayahId?: string;
+
+  @IsOptional()
+  @IsString()
+  cabangId?: string;
+}
+
 export class CreateKegiatanDto {
   @IsString()
-  cabangId: string;
-
-  @IsString()
   @MinLength(2)
+  @MaxLength(150)
   nama: string;
 
   @IsEnum(KategoriKegiatan)
@@ -57,11 +66,8 @@ export class CreateKegiatanDto {
 export class UpdateKegiatanDto {
   @IsOptional()
   @IsString()
-  cabangId?: string;
-
-  @IsOptional()
-  @IsString()
   @MinLength(2)
+  @MaxLength(150)
   nama?: string;
 
   @IsOptional()
@@ -82,6 +88,11 @@ export class UpdateKegiatanDto {
 }
 
 export class CreateSesiDto {
+  /** Wajib untuk akun scope ALL/WILAYAH; akun scope CABANG memakai cabangnya sendiri. */
+  @IsOptional()
+  @IsString()
+  cabangId?: string;
+
   @IsDateString()
   tanggal: string;
 

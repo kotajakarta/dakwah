@@ -31,6 +31,7 @@ export interface AbsensiSesiResponse {
   sesi: {
     id: string;
     kegiatanId: string;
+    cabangId: string;
     tanggal: Date;
     lokasi: string | null;
     pemimpinMateri: string | null;
@@ -40,12 +41,11 @@ export interface AbsensiSesiResponse {
       nama: string;
       kategori: string;
       targetGender: Gender | null;
-      cabangId: string;
-      cabang: {
-        id: string;
-        nama: string;
-        wilayah: { id: string; nama: string } | null;
-      };
+    };
+    cabang: {
+      id: string;
+      nama: string;
+      wilayah: { id: string; nama: string } | null;
     };
   };
   ringkasan: {
@@ -74,14 +74,18 @@ export class AbsensiService {
       where: { id: sesiId },
       include: {
         kegiatan: {
-          include: {
-            cabang: {
-              select: {
-                id: true,
-                nama: true,
-                wilayah: { select: { id: true, nama: true } },
-              },
-            },
+          select: {
+            id: true,
+            nama: true,
+            kategori: true,
+            targetGender: true,
+          },
+        },
+        cabang: {
+          select: {
+            id: true,
+            nama: true,
+            wilayah: { select: { id: true, nama: true } },
           },
         },
       },
@@ -91,10 +95,10 @@ export class AbsensiService {
       throw new NotFoundException('Sesi kegiatan tidak ditemukan.');
     }
 
-    await this.scopeService.assertCanAccessCabang(user, sesi.kegiatan.cabangId);
+    await this.scopeService.assertCanAccessCabang(user, sesi.cabangId);
 
     const anggotaWhere: Prisma.AnggotaWhereInput = {
-      cabangId: sesi.kegiatan.cabangId,
+      cabangId: sesi.cabangId,
       isActive: true,
       ...(sesi.kegiatan.targetGender
         ? { gender: sesi.kegiatan.targetGender }
@@ -180,6 +184,7 @@ export class AbsensiService {
       sesi: {
         id: sesi.id,
         kegiatanId: sesi.kegiatanId,
+        cabangId: sesi.cabangId,
         tanggal: sesi.tanggal,
         lokasi: sesi.lokasi,
         pemimpinMateri: sesi.pemimpinMateri,
@@ -189,9 +194,8 @@ export class AbsensiService {
           nama: sesi.kegiatan.nama,
           kategori: sesi.kegiatan.kategori,
           targetGender: sesi.kegiatan.targetGender,
-          cabangId: sesi.kegiatan.cabangId,
-          cabang: sesi.kegiatan.cabang,
         },
+        cabang: sesi.cabang,
       },
       ringkasan: {
         totalPeserta: items.length,
@@ -216,7 +220,6 @@ export class AbsensiService {
         kegiatan: {
           select: {
             id: true,
-            cabangId: true,
             targetGender: true,
           },
         },
@@ -227,13 +230,13 @@ export class AbsensiService {
       throw new NotFoundException('Sesi kegiatan tidak ditemukan.');
     }
 
-    await this.scopeService.assertCanAccessCabang(user, sesi.kegiatan.cabangId);
+    await this.scopeService.assertCanAccessCabang(user, sesi.cabangId);
 
     const uniqueIds = Array.from(new Set(dto.items.map((i) => i.anggotaId)));
     const validAnggota = await this.prisma.anggota.findMany({
       where: {
         id: { in: uniqueIds },
-        cabangId: sesi.kegiatan.cabangId,
+        cabangId: sesi.cabangId,
         ...(sesi.kegiatan.targetGender
           ? { gender: sesi.kegiatan.targetGender }
           : {}),

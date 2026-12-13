@@ -9,6 +9,7 @@ import {
   CalendarDays,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
   extractApiError,
@@ -73,6 +74,8 @@ export function AbsensiPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const { can } = useAuth();
+  const canSave = can('ABSENSI', 'create');
 
   const [search, setSearch] = useState('');
   const [drafts, setDrafts] = useState<Record<string, DraftRecord>>({});
@@ -219,7 +222,7 @@ export function AbsensiPage() {
                     {sesi.kegiatan.nama}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    {formatDate(sesi.tanggal)} · {sesi.kegiatan.cabang.nama}
+                    {formatDate(sesi.tanggal)} · {sesi.cabang.nama}
                   </p>
                   <p className="mt-1 text-xs text-emerald-700 tabular-nums">
                     Hadir {sesi.hadir} / {sesi.totalCatatan} tercatat
@@ -277,21 +280,25 @@ export function AbsensiPage() {
 
       <PageHeader
         title={`Absensi: ${sesi.kegiatan.nama}`}
-        description={`${formatDate(sesi.tanggal)} · ${sesi.kegiatan.cabang.nama}${sesi.lokasi ? ` · ${sesi.lokasi}` : ''}`}
+        description={`${formatDate(sesi.tanggal)} · ${sesi.cabang.nama}${sesi.lokasi ? ` · ${sesi.lokasi}` : ''}`}
         actions={
-          <>
-            <Button variant="secondary" onClick={handleMarkAllHadir}>
-              <CheckCheck className="h-4 w-4 text-emerald-700" />
-              Tandai Semua Hadir
-            </Button>
-            <Button
-              onClick={() => saveBulkMutation.mutate()}
-              isLoading={saveBulkMutation.isPending}
-            >
-              <Save className="h-4 w-4" />
-              Simpan Absensi
-            </Button>
-          </>
+          canSave ? (
+            <>
+              <Button variant="secondary" onClick={handleMarkAllHadir}>
+                <CheckCheck className="h-4 w-4 text-emerald-700" />
+                Tandai Semua Hadir
+              </Button>
+              <Button
+                onClick={() => saveBulkMutation.mutate()}
+                isLoading={saveBulkMutation.isPending}
+              >
+                <Save className="h-4 w-4" />
+                Simpan Absensi
+              </Button>
+            </>
+          ) : (
+            <Badge>Mode lihat saja</Badge>
+          )
         }
       />
 
@@ -400,6 +407,7 @@ export function AbsensiPage() {
                             key={btn.value}
                             type="button"
                             title={btn.label}
+                            disabled={!canSave}
                             onClick={() =>
                               setDrafts((prev) => ({
                                 ...prev,
@@ -410,7 +418,7 @@ export function AbsensiPage() {
                                 },
                               }))
                             }
-                            className={`h-8 w-9 rounded-md border text-xs font-semibold transition-colors ${
+                            className={`h-8 w-9 rounded-md border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                               isActive
                                 ? btn.activeClass
                                 : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
@@ -425,6 +433,7 @@ export function AbsensiPage() {
                     <input
                       type="text"
                       value={draft.keterangan}
+                      readOnly={!canSave}
                       onChange={(e) =>
                         setDrafts((prev) => ({
                           ...prev,

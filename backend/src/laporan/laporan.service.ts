@@ -68,13 +68,10 @@ export class LaporanService {
     }
 
     const anggotaWhere: Prisma.AnggotaWhereInput = { isActive: true };
-    const kegiatanWhere: Prisma.KegiatanWhereInput = {};
     if (scope.cabangId) {
       anggotaWhere.cabangId = scope.cabangId;
-      kegiatanWhere.cabangId = scope.cabangId;
     } else if (scope.wilayahId) {
       anggotaWhere.cabang = { wilayahId: scope.wilayahId };
-      kegiatanWhere.cabang = { wilayahId: scope.wilayahId };
     }
 
     const now = new Date();
@@ -82,9 +79,9 @@ export class LaporanService {
     const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
 
     const sesiScopeWhere: Prisma.SesiKegiatanWhereInput = scope.cabangId
-      ? { kegiatan: { cabangId: scope.cabangId } }
+      ? { cabangId: scope.cabangId }
       : scope.wilayahId
-        ? { kegiatan: { cabang: { wilayahId: scope.wilayahId } } }
+        ? { cabang: { wilayahId: scope.wilayahId } }
         : {};
 
     const [
@@ -107,7 +104,8 @@ export class LaporanService {
       this.prisma.wilayahRef.count({
         where: scope.wilayahId ? { id: scope.wilayahId } : undefined,
       }),
-      this.prisma.kegiatan.count({ where: kegiatanWhere }),
+      // Master kegiatan berlaku untuk semua cabang
+      this.prisma.kegiatan.count(),
       this.prisma.sesiKegiatan.count({
         where: {
           ...sesiScopeWhere,
@@ -143,13 +141,13 @@ export class LaporanService {
               nama: true,
               kategori: true,
               targetGender: true,
-              cabang: {
-                select: {
-                  id: true,
-                  nama: true,
-                  wilayah: { select: { id: true, nama: true } },
-                },
-              },
+            },
+          },
+          cabang: {
+            select: {
+              id: true,
+              nama: true,
+              wilayah: { select: { id: true, nama: true } },
             },
           },
           absensi: {
@@ -237,6 +235,7 @@ export class LaporanService {
         lokasi: sesi.lokasi,
         pemimpinMateri: sesi.pemimpinMateri,
         kegiatan: sesi.kegiatan,
+        cabang: sesi.cabang,
         ...counter,
         totalCatatan: stats.total,
         persentaseHadir: stats.persentaseHadir,
@@ -277,11 +276,6 @@ export class LaporanService {
     }
 
     const kegiatanWhere: Prisma.KegiatanWhereInput = {};
-    if (scope.cabangId) {
-      kegiatanWhere.cabangId = scope.cabangId;
-    } else if (scope.wilayahId) {
-      kegiatanWhere.cabang = { wilayahId: scope.wilayahId };
-    }
     if (query.kegiatanId) {
       kegiatanWhere.id = query.kegiatanId;
     }
@@ -291,6 +285,11 @@ export class LaporanService {
 
     const where: Prisma.AbsensiWhereInput = {
       sesiKegiatan: {
+        ...(scope.cabangId
+          ? { cabangId: scope.cabangId }
+          : scope.wilayahId
+            ? { cabang: { wilayahId: scope.wilayahId } }
+            : {}),
         kegiatan: kegiatanWhere,
         ...(Object.keys(tanggalFilter).length > 0
           ? { tanggal: tanggalFilter }
@@ -326,13 +325,13 @@ export class LaporanService {
                 id: true,
                 nama: true,
                 kategori: true,
-                cabang: {
-                  select: {
-                    id: true,
-                    nama: true,
-                    wilayah: { select: { id: true, nama: true } },
-                  },
-                },
+              },
+            },
+            cabang: {
+              select: {
+                id: true,
+                nama: true,
+                wilayah: { select: { id: true, nama: true } },
               },
             },
           },
@@ -362,7 +361,7 @@ export class LaporanService {
         kegiatanId: string;
         nama: string;
         kategori: KategoriKegiatan;
-        cabangNama: string;
+        cabangIds: Set<string>;
         sesiIds: Set<string>;
         counter: StatusCounter;
       }
@@ -413,16 +412,17 @@ export class LaporanService {
         kegiatanId: keg.id,
         nama: keg.nama,
         kategori: keg.kategori,
-        cabangNama: keg.cabang.nama,
+        cabangIds: new Set<string>(),
         sesiIds: new Set<string>(),
         counter: emptyCounter(),
       };
       kegEntry.sesiIds.add(row.sesiKegiatanId);
+      kegEntry.cabangIds.add(row.sesiKegiatan.cabang.id);
       incrementCounter(kegEntry.counter, row.status);
       kegiatanMap.set(keg.id, kegEntry);
 
       // Per Cabang
-      const cab = keg.cabang;
+      const cab = row.sesiKegiatan.cabang;
       const cabEntry = cabangMap.get(cab.id) ?? {
         cabangId: cab.id,
         cabangNama: cab.nama,
@@ -474,7 +474,7 @@ export class LaporanService {
           kegiatanId: entry.kegiatanId,
           nama: entry.nama,
           kategori: entry.kategori,
-          cabangNama: entry.cabangNama,
+          totalCabang: entry.cabangIds.size,
           totalSesi: entry.sesiIds.size,
           ...entry.counter,
           total: stats.total,

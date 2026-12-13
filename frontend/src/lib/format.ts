@@ -91,6 +91,7 @@ export const KATEGORI_LABELS: Record<KategoriKegiatan, string> = {
   KAJIAN_RUTIN: 'Kajian Rutin',
   DAUROH: 'Dauroh',
   BAKTI_SOSIAL: 'Bakti Sosial',
+  SEMINAR: 'Seminar',
   LAINNYA: 'Lainnya',
 };
 

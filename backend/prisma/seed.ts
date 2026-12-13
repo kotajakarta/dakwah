@@ -1,6 +1,8 @@
 import {
   AppModuleKey,
   DataScope,
+  Gender,
+  KategoriKegiatan,
   PrismaClient,
   Role,
 } from '@prisma/client';
@@ -116,6 +118,42 @@ const DEFAULT_SCOPES: DefaultScopeDef[] = [
   },
 ];
 
+interface DefaultKegiatanDef {
+  nama: string;
+  kategori: KategoriKegiatan;
+  deskripsi: string;
+  targetGender: Gender | null;
+  isRutin: boolean;
+}
+
+/**
+ * Master kegiatan dakwah yang berlaku untuk semua cabang.
+ * Cabang tinggal membuat sesi pelaksanaan dan mengisi absensi.
+ */
+const DEFAULT_KEGIATAN: DefaultKegiatanDef[] = [
+  {
+    nama: 'Hatim Naksi dan Qadiri',
+    kategori: KategoriKegiatan.PEMBACAAN_ZIKIR,
+    deskripsi: 'Pembacaan Hatim Naksibendi dan Qadiri.',
+    targetGender: null,
+    isRutin: true,
+  },
+  {
+    nama: 'Seminar Akhwat',
+    kategori: KategoriKegiatan.SEMINAR,
+    deskripsi: 'Seminar dakwah khusus akhwat.',
+    targetGender: Gender.AKHWAT,
+    isRutin: true,
+  },
+  {
+    nama: 'Seminar Ihvan',
+    kategori: KategoriKegiatan.SEMINAR,
+    deskripsi: 'Seminar dakwah khusus ikhwan.',
+    targetGender: Gender.IKHWAN,
+    isRutin: true,
+  },
+];
+
 async function main(): Promise<void> {
   const scopeByKode = new Map<string, string>();
 
@@ -198,8 +236,23 @@ async function main(): Promise<void> {
     }
   }
 
+  // Master kegiatan: hanya dibuat jika belum ada, perubahan dari admin tidak ditimpa
+  for (const def of DEFAULT_KEGIATAN) {
+    await prisma.kegiatan.upsert({
+      where: { nama: def.nama },
+      update: {},
+      create: {
+        nama: def.nama,
+        kategori: def.kategori,
+        deskripsi: def.deskripsi,
+        targetGender: def.targetGender,
+        isRutin: def.isRutin,
+      },
+    });
+  }
+
   console.log(
-    `Seed selesai: ${DEFAULT_SCOPES.length} scope sistem & akun SUPER_ADMIN (${email}) siap.`,
+    `Seed selesai: ${DEFAULT_SCOPES.length} scope sistem, ${DEFAULT_KEGIATAN.length} master kegiatan & akun SUPER_ADMIN siap.`,
   );
 }
 

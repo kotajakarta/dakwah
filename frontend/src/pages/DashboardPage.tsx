@@ -237,7 +237,7 @@ export function DashboardPage() {
                           </Badge>
                         </td>
                         <td className="px-4 py-3 text-slate-600">
-                          {sesi.kegiatan.cabang.nama}
+                          {sesi.cabang.nama}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                           <span className="font-semibold text-emerald-700">
