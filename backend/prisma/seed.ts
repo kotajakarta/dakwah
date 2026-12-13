@@ -4,9 +4,7 @@ import {
   Gender,
   KategoriKegiatan,
   PrismaClient,
-  Role,
 } from '@prisma/client';
-import * as bcrypt from 'bcryptjs';
 import * as dotenv from 'dotenv';
 import { resolve } from 'path';
 
@@ -197,29 +195,6 @@ async function main(): Promise<void> {
       });
     }
   }
-
-  const email = (process.env.SEED_ADMIN_EMAIL || 'admin@dakwah.local')
-    .trim()
-    .toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD || 'AdminDakwah123!';
-  const nama = process.env.SEED_ADMIN_NAME || 'Super Admin Dakwah';
-  const passwordHash = await bcrypt.hash(password, 12);
-  const superAdminScopeId = scopeByKode.get('SUPER_ADMIN') ?? null;
-
-  await prisma.user.upsert({
-    where: { email },
-    update: {
-      scopeId: superAdminScopeId,
-    },
-    create: {
-      email,
-      passwordHash,
-      nama,
-      role: Role.SUPER_ADMIN,
-      scopeId: superAdminScopeId,
-      isActive: true,
-    },
-  });
 
   // Hubungkan user existing yang belum punya scopeId berdasarkan role-nya
   const unlinkedUsers = await prisma.user.findMany({

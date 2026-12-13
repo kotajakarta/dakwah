@@ -54,7 +54,7 @@ Role, `dataScope`, dan permission modul dipetakan langsung dari klaim SSO (`user
 - `PUSAT`/`GLOBAL`/`ALL` atau role `SUPER_ADMIN`/`ADMIN_PUSAT` → `SUPER_ADMIN`, scope `ALL`, akses penuh.
 - `WILAYAH` atau role yang mengandung `WILAYAH` → `ADMIN_WILAYAH`, scope `WILAYAH`.
 - Selain itu scope `CABANG`: role yang mengandung `ADMIN` → `ADMIN_CABANG`, lainnya → `PETUGAS_ABSENSI`.
-Izin modul (view/create/update/delete) dibaca dari matriks `AccessScope`/`ScopePermission` yang dikelola di `/users` → "Scope & Matriks Hak Akses", dengan urutan pencocokan: (1) `AccessScope.kode` sama dengan `activeRoleCode` SSO (huruf kapital), (2) `AccessScope.kode` sama dengan role lokal hasil pemetaan (4 scope sistem hasil seed), (3) matriks bawaan di kode. Hasil pencocokan di-cache 60 detik dan langsung diinvalidasi saat scope dibuat/diubah/dihapus. `dataScope` milik `AccessScope` diabaikan untuk akun SSO, dan `SUPER_ADMIN` selalu akses penuh.
+Izin modul (view/create/update/delete) dibaca dari matriks `AccessScope`/`ScopePermission` yang dikelola di menu Hak Akses (`/hak-akses`), dengan urutan pencocokan: (1) `AccessScope.kode` sama dengan `activeRoleCode` SSO (huruf kapital), (2) `AccessScope.kode` sama dengan role lokal hasil pemetaan (4 scope sistem hasil seed), (3) matriks bawaan di kode. Hasil pencocokan di-cache 60 detik dan langsung diinvalidasi saat scope dibuat/diubah/dihapus. `dataScope` milik `AccessScope` diabaikan untuk akun SSO, dan `SUPER_ADMIN` selalu akses penuh.
 Setiap request terautentikasi menyinkronkan shadow record `User` lokal (upsert) agar FK `Absensi.dicatatOlehId` tetap valid. `wilayahId`/`cabangId` dari SSO tetap dipakai untuk isolasi data walaupun belum ada di `WilayahRef`/`CabangRef` lokal.
 Isolasi data (`ScopeService`): `ADMIN_WILAYAH` hanya mengakses cabang di wilayahnya; `ADMIN_CABANG` & `PETUGAS_ABSENSI` hanya mengakses data cabangnya. Kepemilikan cabang divalidasi di layer service, bukan hanya dari parameter route.
 ---
@@ -64,14 +64,14 @@ Gunakan struktur dasar berikut di `backend/prisma/schema.prisma` (sesuaikan tipe
 `CabangRef`: `id` (PK dari API), `wilayahId?` (FK), `nama`, `namaResmi?`, `namaGlodemy?`, `alamatProvName?`, `alamatKabName?`, `alamatKecName?`, `isActive`, `syncedAt`
 `AccessScope`: `id`, `kode` (unique), `nama`, `deskripsi?`, `dataScope` (`ALL` | `WILAYAH` | `CABANG`), `isSystem`
 `ScopePermission`: `id`, `scopeId` (FK), `module` (`AppModuleKey`), `canView`, `canCreate`, `canUpdate`, `canDelete` — dengan constraint `@@unique([scopeId, module])`.
-`User`: `id`, `email` (unique), `passwordHash`, `nama`, `role`, `scopeId?`, `wilayahId?`, `cabangId?`, `isActive` — untuk akun SSO, record ini adalah shadow record yang di-upsert otomatis dari klaim SSO; `passwordHash` hanya berisi sentinel karena password dikelola oleh SSO.
+`User`: `id`, `email` (unique), `passwordHash`, `nama`, `role`, `scopeId?`, `wilayahId?`, `cabangId?`, `isActive` — untuk akun SSO, record ini adalah shadow record yang di-upsert otomatis dari klaim SSO; `passwordHash` hanya berisi sentinel karena password dikelola oleh SSO. Tidak ada endpoint CRUD/import user; record dibuat dan diperbarui hanya oleh sinkronisasi SSO.
 `Anggota`: `id`, `cabangId` (FK), `nomorInduk?` (unique), `namaLengkap`, `gender` (`IKHWAN` | `AKHWAT`), `noHp?`, `alamat?`, `tanggalLahir?`, `statusTekamul`, `statusZikir`, `statusNikah`, `namaPasangan?`, `statusPasangan?`, `fotoKey?`, `isActive`
 `Kegiatan` (master global, tanpa cabang): `id`, `nama` (unique), `kategori`, `deskripsi?`, `targetGender?`, `isRutin`
 `SesiKegiatan` (pelaksanaan per cabang): `id`, `kegiatanId` (FK, `onDelete: Restrict`), `cabangId` (FK ke `CabangRef`, `onDelete: Restrict`), `tanggal`, `lokasi?`, `pemimpinMateri?`, `catatan?`, `dokumentasiKeys` (`String[]`)
 `Absensi`: `id`, `sesiKegiatanId` (FK), `anggotaId` (FK), `status` (`HADIR` | `IZIN` | `SAKIT` | `ALPHA`), `waktuCheckIn?`, `keterangan?`, `dicatatOlehId?` — dengan constraint `@@unique([sesiKegiatanId, anggotaId])`.
 ---
 5. Standar Backend (NestJS)
-Modularisasi: Pisahkan modul menjadi `auth`, `users`, `scopes`, `cabang-wilayah`, `anggota`, `kegiatan`, `absensi`, `laporan`, `storage`, dan `prisma`.
+Modularisasi: Pisahkan modul menjadi `auth`, `scopes`, `cabang-wilayah`, `anggota`, `kegiatan`, `absensi`, `laporan`, `storage`, dan `prisma`.
 SSO: Gunakan environment variables `SSO_ISSUER` (trailing slash dinormalisasi) dan `SSO_CLIENT_ID` (`pusdatin-spa`, dipakai sebagai `aud`). Frontend memakai `VITE_SSO_ISSUER` dan `VITE_SSO_CLIENT_ID`.
 Validasi: Aktifkan global `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })`.
 Storage S3:
@@ -85,11 +85,12 @@ Endpoint Inti:
 `GET /api/kegiatan`, `GET /api/kegiatan/:id` (sesi di dalamnya tersaring sesuai cakupan akun)
 `POST/PATCH/DELETE /api/kegiatan` (khusus scope `ALL`)
 `GET/POST /api/kegiatan/:id/sesi`, `PATCH/DELETE /api/kegiatan/:id/sesi/:sesiId`, `POST /api/kegiatan/:id/sesi/:sesiId/dokumentasi`
+`GET/POST/PATCH/DELETE /api/scopes` (matriks hak akses; tulis khusus scope `ALL`)
 `GET /api/sesi/:sesiId/absensi`, `POST /api/sesi/:sesiId/absensi/bulk`
 `GET /api/laporan/dashboard`, `GET /api/laporan/kehadiran`, `GET /api/laporan/kehadiran/csv` (filter wilayah, cabang, rentang tanggal)
 ---
 6. Standar Frontend (React + Vite)
-Tata Letak: Sidebar navigasi responsif (desktop & mobile) dengan menu: Dashboard, Wilayah & Cabang, Ikhwan/Akhwat, Kegiatan Dakwah, Absensi, Laporan, dan Hak Akses (grup Pengaturan, route `/users`, tampil hanya untuk akun dengan izin `USERS` view). Halaman Hak Akses membuka tab "Scope & Matriks Hak Akses" secara default; perubahan matriks hanya dapat dilakukan akun scope `ALL`.
+Tata Letak: Sidebar navigasi responsif (desktop & mobile) dengan menu: Dashboard, Wilayah & Cabang, Ikhwan/Akhwat, Kegiatan Dakwah, Absensi, Laporan, dan Hak Akses (grup Pengaturan, route `/hak-akses`; `/users` dialihkan ke sana; tampil hanya untuk akun dengan izin modul `USERS` view). Halaman Hak Akses hanya berisi matriks scope; tidak ada manajemen akun user karena akun dikelola di Pusdatin SSO. Perubahan matriks hanya dapat dilakukan akun scope `ALL`.
 Login: Halaman Login hanya berisi tombol "Masuk dengan SSO Pusdatin"; callback ditangani di route `/auth/callback` (aman terhadap double-invoke React StrictMode agar `code` tidak ditukar dua kali, dan menolak `state` tidak cocok atau parameter `error` dari SSO).
 Kegiatan: Form master kegiatan hanya tampil untuk akun scope `ALL`. Form sesi menampilkan pilihan cabang pelaksana untuk akun scope `ALL`/`WILAYAH`.
 UX Absensi Cepat:

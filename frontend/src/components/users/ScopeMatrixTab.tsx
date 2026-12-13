@@ -150,7 +150,6 @@ export function ScopeMatrixTab({ scopes, isLoading }: ScopeMatrixTabProps) {
       setModalOpen(false);
       setEditingScope(null);
       void queryClient.invalidateQueries({ queryKey: ['scopes'] });
-      void queryClient.invalidateQueries({ queryKey: ['users'] });
     },
     onError: (err: unknown) => {
       toast.error(extractApiError(err, 'Gagal memperbarui scope.'));

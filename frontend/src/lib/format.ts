@@ -145,8 +145,8 @@ export const APP_MODULES_ORDERED: Array<{
   },
   {
     key: 'USERS',
-    label: 'Manajemen User & Scope',
-    description: 'Kelola akun pengguna, scope, & matriks izin',
+    label: 'Hak Akses',
+    description: 'Kelola scope & matriks izin per role SSO',
   },
 ];
 

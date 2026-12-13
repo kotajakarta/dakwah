@@ -167,7 +167,7 @@ export class ScopesService {
         (!usersPerm.canView || !usersPerm.canUpdate || !usersPerm.canCreate)
       ) {
         throw new BadRequestException(
-          'Izin manajemen user pada scope SUPER_ADMIN tidak boleh dinonaktifkan.',
+          'Izin Hak Akses pada scope SUPER_ADMIN tidak boleh dinonaktifkan.',
         );
       }
     }

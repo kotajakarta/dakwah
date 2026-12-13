@@ -341,26 +341,6 @@ export interface LaporanKehadiranResponse {
   }>;
 }
 
-export interface UserItem {
-  id: string;
-  email: string;
-  nama: string;
-  role: Role;
-  scopeId: string | null;
-  scope: {
-    id: string;
-    kode: string;
-    nama: string;
-    dataScope: DataScope;
-  } | null;
-  wilayahId: string | null;
-  cabangId: string | null;
-  isActive: boolean;
-  createdAt: string;
-  wilayah: { id: string; nama: string } | null;
-  cabang: { id: string; nama: string; wilayahId: string | null } | null;
-}
-
 export interface PaginationMeta {
   total: number;
   page: number;

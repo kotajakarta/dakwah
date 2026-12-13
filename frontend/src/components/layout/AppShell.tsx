@@ -70,7 +70,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
     title: 'Pengaturan',
     items: [
       {
-        to: '/users',
+        to: '/hak-akses',
         label: 'Hak Akses',
         icon: ShieldCheck,
         module: 'USERS',

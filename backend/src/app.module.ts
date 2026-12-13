@@ -5,7 +5,6 @@ import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './storage/storage.module';
 import { AuthModule } from './auth/auth.module';
 import { ScopesModule } from './scopes/scopes.module';
-import { UsersModule } from './users/users.module';
 import { CabangWilayahModule } from './cabang-wilayah/cabang-wilayah.module';
 import { AnggotaModule } from './anggota/anggota.module';
 import { KegiatanModule } from './kegiatan/kegiatan.module';
@@ -25,7 +24,6 @@ import { LaporanModule } from './laporan/laporan.module';
     StorageModule,
     AuthModule,
     ScopesModule,
-    UsersModule,
     CabangWilayahModule,
     AnggotaModule,
     KegiatanModule,

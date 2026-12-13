@@ -33,8 +33,8 @@ const AbsensiPage = lazy(() =>
 const LaporanPage = lazy(() =>
   import('./pages/LaporanPage').then((m) => ({ default: m.LaporanPage })),
 );
-const UsersPage = lazy(() =>
-  import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })),
+const HakAksesPage = lazy(() =>
+  import('./pages/HakAksesPage').then((m) => ({ default: m.HakAksesPage })),
 );
 
 function PageFallback() {
@@ -186,15 +186,16 @@ export function App() {
           }
         />
         <Route
-          path="users"
+          path="hak-akses"
           element={
             <PermissionRoute module="USERS">
               <Suspense fallback={<PageFallback />}>
-                <UsersPage />
+                <HakAksesPage />
               </Suspense>
             </PermissionRoute>
           }
         />
+        <Route path="users" element={<Navigate to="/hak-akses" replace />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
