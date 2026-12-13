@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   BarChart3,
+  ShieldCheck,
   LogOut,
   Menu,
   X,
@@ -62,6 +63,17 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
         label: 'Laporan Kehadiran',
         icon: BarChart3,
         module: 'LAPORAN',
+      },
+    ],
+  },
+  {
+    title: 'Pengaturan',
+    items: [
+      {
+        to: '/users',
+        label: 'Hak Akses',
+        icon: ShieldCheck,
+        module: 'USERS',
       },
     ],
   },

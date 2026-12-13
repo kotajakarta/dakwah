@@ -89,7 +89,7 @@ Endpoint Inti:
 `GET /api/laporan/dashboard`, `GET /api/laporan/kehadiran`, `GET /api/laporan/kehadiran/csv` (filter wilayah, cabang, rentang tanggal)
 ---
 6. Standar Frontend (React + Vite)
-Tata Letak: Sidebar navigasi responsif (desktop & mobile) dengan menu: Dashboard, Wilayah & Cabang, Ikhwan/Akhwat, Kegiatan Dakwah, Absensi, Laporan. Menu Manajemen User disembunyikan dari sidebar karena akun dikelola oleh SSO (route `/users` tetap ada dan dilindungi permission `USERS`).
+Tata Letak: Sidebar navigasi responsif (desktop & mobile) dengan menu: Dashboard, Wilayah & Cabang, Ikhwan/Akhwat, Kegiatan Dakwah, Absensi, Laporan, dan Hak Akses (grup Pengaturan, route `/users`, tampil hanya untuk akun dengan izin `USERS` view). Halaman Hak Akses membuka tab "Scope & Matriks Hak Akses" secara default; perubahan matriks hanya dapat dilakukan akun scope `ALL`.
 Login: Halaman Login hanya berisi tombol "Masuk dengan SSO Pusdatin"; callback ditangani di route `/auth/callback` (aman terhadap double-invoke React StrictMode agar `code` tidak ditukar dua kali, dan menolak `state` tidak cocok atau parameter `error` dari SSO).
 Kegiatan: Form master kegiatan hanya tampil untuk akun scope `ALL`. Form sesi menampilkan pilihan cabang pelaksana untuk akun scope `ALL`/`WILAYAH`.
 UX Absensi Cepat:

@@ -59,7 +59,7 @@ export function UsersPage() {
   const canUpdateUser = can('USERS', 'update');
   const canDeleteUser = can('USERS', 'delete');
 
-  const [activeTab, setActiveTab] = useState<UsersTab>('users');
+  const [activeTab, setActiveTab] = useState<UsersTab>('scopes');
   const [modalOpen, setModalOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [editing, setEditing] = useState<UserItem | null>(null);
@@ -217,8 +217,8 @@ export function UsersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Manajemen User & Scope"
-        description="Kelola akun pengguna, scope cakupan data, dan matriks hak akses per modul."
+        title="Hak Akses"
+        description="Atur matriks hak akses per modul untuk setiap scope / role SSO, serta kelola akun pengguna."
         actions={
           activeTab === 'users' && canCreateUser ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -242,18 +242,6 @@ export function UsersPage() {
       <div className="flex flex-wrap gap-2 border-b border-slate-200">
         <button
           type="button"
-          onClick={() => setActiveTab('users')}
-          className={`inline-flex items-center gap-2 border-b-2 px-3 pb-2.5 text-sm font-semibold transition-colors ${
-            activeTab === 'users'
-              ? 'border-emerald-700 text-emerald-800'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Users className="h-4 w-4" />
-          Daftar User ({list.length})
-        </button>
-        <button
-          type="button"
           onClick={() => setActiveTab('scopes')}
           className={`inline-flex items-center gap-2 border-b-2 px-3 pb-2.5 text-sm font-semibold transition-colors ${
             activeTab === 'scopes'
@@ -263,6 +251,18 @@ export function UsersPage() {
         >
           <ShieldCheck className="h-4 w-4" />
           Scope & Matriks Hak Akses ({scopes.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('users')}
+          className={`inline-flex items-center gap-2 border-b-2 px-3 pb-2.5 text-sm font-semibold transition-colors ${
+            activeTab === 'users'
+              ? 'border-emerald-700 text-emerald-800'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Users className="h-4 w-4" />
+          Daftar User ({list.length})
         </button>
       </div>
 
