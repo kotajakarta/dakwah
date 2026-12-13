@@ -45,6 +45,7 @@ enum KategoriKegiatan {
   KAJIAN_RUTIN
   DAUROH
   BAKTI_SOSIAL
+  SEMINAR
   LAINNYA
 }
 
@@ -72,14 +73,14 @@ enum AppModuleKey {
 }
 
 model AccessScope {
-  id        String            @id @default(uuid())
-  kode      String            @unique
+  id        String    @id @default(uuid())
+  kode      String    @unique
   nama      String
   deskripsi String?
-  dataScope DataScope         @default(CABANG)
-  isSystem  Boolean           @default(false)
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
+  dataScope DataScope @default(CABANG)
+  isSystem  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   permissions ScopePermission[]
   users       User[]
@@ -102,11 +103,11 @@ model ScopePermission {
 }
 
 model WilayahRef {
-  id        String      @id
+  id        String   @id
   nama      String
-  syncedAt  DateTime    @default(now())
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  syncedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   cabangs CabangRef[]
   users   User[]
@@ -129,9 +130,9 @@ model CabangRef {
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
-  users    User[]
-  anggota  Anggota[]
-  kegiatan Kegiatan[]
+  users   User[]
+  anggota Anggota[]
+  sesi    SesiKegiatan[]
 
   @@index([wilayahId])
   @@index([nama])
@@ -188,11 +189,11 @@ model Anggota {
   @@index([namaLengkap])
 }
 
+/// Master kegiatan dakwah: dibuat admin pusat dan berlaku untuk semua cabang.
+/// Cabang mengisi pelaksanaannya lewat SesiKegiatan.
 model Kegiatan {
   id           String           @id @default(uuid())
-  cabangId     String
-  cabang       CabangRef        @relation(fields: [cabangId], references: [id], onDelete: Restrict)
-  nama         String
+  nama         String           @unique
   kategori     KategoriKegiatan
   deskripsi    String?
   targetGender Gender?
@@ -202,25 +203,27 @@ model Kegiatan {
 
   sesi SesiKegiatan[]
 
-  @@index([cabangId])
   @@index([kategori])
 }
 
 model SesiKegiatan {
-  id              String   @id @default(uuid())
+  id              String    @id @default(uuid())
   kegiatanId      String
-  kegiatan        Kegiatan @relation(fields: [kegiatanId], references: [id], onDelete: Cascade)
+  kegiatan        Kegiatan  @relation(fields: [kegiatanId], references: [id], onDelete: Restrict)
+  cabangId        String
+  cabang          CabangRef @relation(fields: [cabangId], references: [id], onDelete: Restrict)
   tanggal         DateTime
   lokasi          String?
   pemimpinMateri  String?
   catatan         String?
-  dokumentasiKeys String[] @default([])
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  dokumentasiKeys String[]  @default([])
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   absensi Absensi[]
 
   @@index([kegiatanId])
+  @@index([cabangId])
   @@index([tanggal])
 }
 

@@ -62,6 +62,18 @@ export class ScopeService {
     };
   }
 
+  /**
+   * Hanya akun dengan dataScope ALL (admin pusat) yang boleh mengelola
+   * data master yang berlaku lintas cabang, seperti master kegiatan dakwah.
+   */
+  assertGlobalScope(user: AuthUser, message?: string): void {
+    if (user.dataScope !== DataScope.ALL) {
+      throw new ForbiddenException(
+        message ?? 'Hanya admin pusat yang dapat melakukan tindakan ini.',
+      );
+    }
+  }
+
   async assertCanAccessCabang(user: AuthUser, cabangId: string): Promise<void> {
     if (user.dataScope === DataScope.ALL) {
       return;

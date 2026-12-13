@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => {
   const frontendPort = Number(env.FRONTEND_PORT || '5173');
 
   return {
+    envDir: '..',
     plugins: [react(), tailwindcss()],
     server: {
       port: frontendPort,

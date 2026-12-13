@@ -19,6 +19,7 @@ export type KategoriKegiatan =
   | 'KAJIAN_RUTIN'
   | 'DAUROH'
   | 'BAKTI_SOSIAL'
+  | 'SEMINAR'
   | 'LAINNYA';
 
 export type StatusAbsensi = 'HADIR' | 'IZIN' | 'SAKIT' | 'ALPHA';
@@ -70,6 +71,7 @@ export interface AccessScopeItem {
 export interface AuthUser {
   id: string;
   email: string;
+  username?: string;
   nama: string;
   role: Role;
   scopeId: string | null;
@@ -85,6 +87,8 @@ export interface AuthUser {
   wilayah?: { id: string; nama: string } | null;
   cabang?: { id: string; nama: string; wilayahId?: string | null } | null;
   permissions: ModulePermissionMap;
+  ssoRoleCode?: string | null;
+  divisi?: string | null;
 }
 
 export interface WilayahItem {
@@ -134,27 +138,28 @@ export interface AnggotaItem {
   };
 }
 
+/** Master kegiatan dakwah: dibuat admin pusat, berlaku untuk semua cabang. */
 export interface KegiatanItem {
   id: string;
-  cabangId: string;
   nama: string;
   kategori: KategoriKegiatan;
   deskripsi: string | null;
   targetGender: Gender | null;
   isRutin: boolean;
   createdAt: string;
-  cabang: {
-    id: string;
-    nama: string;
-    wilayahId: string | null;
-    wilayah: { id: string; nama: string } | null;
-  };
   _count?: { sesi: number };
 }
 
 export interface SesiKegiatanItem {
   id: string;
   kegiatanId: string;
+  cabangId: string;
+  cabang?: {
+    id: string;
+    nama: string;
+    wilayahId: string | null;
+    wilayah: { id: string; nama: string } | null;
+  };
   tanggal: string;
   lokasi: string | null;
   pemimpinMateri: string | null;
@@ -191,6 +196,7 @@ export interface AbsensiSesiResponse {
   sesi: {
     id: string;
     kegiatanId: string;
+    cabangId: string;
     tanggal: string;
     lokasi: string | null;
     pemimpinMateri: string | null;
@@ -200,12 +206,11 @@ export interface AbsensiSesiResponse {
       nama: string;
       kategori: KategoriKegiatan;
       targetGender: Gender | null;
-      cabangId: string;
-      cabang: {
-        id: string;
-        nama: string;
-        wilayah: { id: string; nama: string } | null;
-      };
+    };
+    cabang: {
+      id: string;
+      nama: string;
+      wilayah: { id: string; nama: string } | null;
     };
   };
   ringkasan: {
@@ -259,11 +264,11 @@ export interface DashboardResponse {
       nama: string;
       kategori: KategoriKegiatan;
       targetGender: Gender | null;
-      cabang: {
-        id: string;
-        nama: string;
-        wilayah: { id: string; nama: string } | null;
-      };
+    };
+    cabang: {
+      id: string;
+      nama: string;
+      wilayah: { id: string; nama: string } | null;
     };
     hadir: number;
     izin: number;
@@ -302,7 +307,7 @@ export interface LaporanKehadiranResponse {
     kegiatanId: string;
     nama: string;
     kategori: KategoriKegiatan;
-    cabangNama: string;
+    totalCabang: number;
     totalSesi: number;
     hadir: number;
     izin: number;

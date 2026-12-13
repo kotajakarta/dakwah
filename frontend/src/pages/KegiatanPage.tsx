@@ -17,12 +17,7 @@ import {
   GENDER_LABELS,
   KATEGORI_LABELS,
 } from '../lib/format';
-import type {
-  CabangItem,
-  Gender,
-  KategoriKegiatan,
-  KegiatanItem,
-} from '../types/api';
+import type { Gender, KategoriKegiatan, KegiatanItem } from '../types/api';
 import {
   Badge,
   Button,
@@ -36,7 +31,6 @@ import {
 import { WilayahCabangFilter } from '../components/shared/WilayahCabangFilter';
 
 interface KegiatanFormState {
-  cabangId: string;
   nama: string;
   kategori: KategoriKegiatan;
   deskripsi: string;
@@ -45,7 +39,6 @@ interface KegiatanFormState {
 }
 
 const EMPTY_FORM: KegiatanFormState = {
-  cabangId: '',
   nama: '',
   kategori: 'PEMBACAAN_ZIKIR',
   deskripsi: '',
@@ -57,10 +50,11 @@ export function KegiatanPage() {
   const { user, can } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const canEdit =
-    can('KEGIATAN', 'create') ||
-    can('KEGIATAN', 'update') ||
-    can('KEGIATAN', 'delete');
+  // Master kegiatan berlaku untuk semua cabang, hanya admin pusat yang mengelola
+  const isPusat = user?.dataScope === 'ALL';
+  const canCreateMaster = isPusat && can('KEGIATAN', 'create');
+  const canUpdateMaster = isPusat && can('KEGIATAN', 'update');
+  const canDeleteMaster = isPusat && can('KEGIATAN', 'delete');
 
   const [wilayahId, setWilayahId] = useState('');
   const [cabangId, setCabangId] = useState('');
@@ -70,15 +64,6 @@ export function KegiatanPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<KegiatanItem | null>(null);
   const [form, setForm] = useState<KegiatanFormState>(EMPTY_FORM);
-
-  const cabangListQuery = useQuery({
-    queryKey: ['cabang', 'all-for-form'],
-    queryFn: async () => {
-      const res = await api.get<{ data: CabangItem[] }>('/cabang');
-      return res.data.data;
-    },
-    enabled: canEdit,
-  });
 
   const kegiatanQuery = useQuery({
     queryKey: ['kegiatan', wilayahId, cabangId, kategori, search],
@@ -98,7 +83,6 @@ export function KegiatanPage() {
   const saveMutation = useMutation({
     mutationFn: async (payload: KegiatanFormState) => {
       const body = {
-        cabangId: payload.cabangId,
         nama: payload.nama.trim(),
         kategori: payload.kategori,
         deskripsi: payload.deskripsi.trim() || undefined,
@@ -145,18 +129,13 @@ export function KegiatanPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({
-      ...EMPTY_FORM,
-      cabangId:
-        user?.cabangId ?? cabangId ?? cabangListQuery.data?.[0]?.id ?? '',
-    });
+    setForm(EMPTY_FORM);
     setModalOpen(true);
   };
 
   const openEdit = (item: KegiatanItem) => {
     setEditing(item);
     setForm({
-      cabangId: item.cabangId,
       nama: item.nama,
       kategori: item.kategori,
       deskripsi: item.deskripsi ?? '',
@@ -179,9 +158,13 @@ export function KegiatanPage() {
     <div className="space-y-6">
       <PageHeader
         title="Kegiatan Dakwah"
-        description="Kelola program dakwah (zikir, kajian rutin, dauroh, bakti sosial) beserta sesi pelaksanaannya."
+        description={
+          isPusat
+            ? 'Master program dakwah yang berlaku untuk semua cabang. Cabang mengisi sesi pelaksanaan dan absensinya.'
+            : 'Program dakwah dari pusat. Buka program untuk mengisi sesi pelaksanaan dan absensi cabang Anda.'
+        }
         actions={
-          canEdit ? (
+          canCreateMaster ? (
             <Button onClick={openCreate}>
               <Plus className="h-4 w-4" />
               Tambah Kegiatan
@@ -244,9 +227,13 @@ export function KegiatanPage() {
       ) : list.length === 0 ? (
         <EmptyState
           title="Belum ada kegiatan dakwah"
-          description="Buat program kegiatan dakwah pertama untuk mulai menjadwalkan sesi dan mencatat absensi."
+          description={
+            isPusat
+              ? 'Buat program kegiatan dakwah pertama agar cabang dapat mengisi sesi dan absensi.'
+              : 'Program kegiatan dakwah belum dibuat oleh admin pusat.'
+          }
           action={
-            canEdit ? (
+            canCreateMaster ? (
               <Button size="sm" onClick={openCreate}>
                 <Plus className="h-4 w-4" />
                 Tambah Kegiatan
@@ -282,8 +269,8 @@ export function KegiatanPage() {
                   {item.nama}
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {item.cabang.nama}
-                  {item.cabang.wilayah ? ` · ${item.cabang.wilayah.nama}` : ''}
+                  {item.isRutin ? 'Program rutin' : 'Insidental'} · Semua
+                  cabang
                 </p>
 
                 {item.deskripsi && (
@@ -300,33 +287,33 @@ export function KegiatanPage() {
                 </span>
 
                 <div className="flex items-center gap-1">
-                  {canEdit && (
-                    <>
-                      <button
-                        type="button"
-                        aria-label="Edit kegiatan"
-                        onClick={() => openEdit(item)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Hapus kegiatan"
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `Hapus kegiatan "${item.nama}" beserta seluruh sesinya?`,
-                            )
-                          ) {
-                            deleteMutation.mutate(item.id);
-                          }
-                        }}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-700"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </>
+                  {canUpdateMaster && (
+                    <button
+                      type="button"
+                      aria-label="Edit kegiatan"
+                      onClick={() => openEdit(item)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  {canDeleteMaster && (
+                    <button
+                      type="button"
+                      aria-label="Hapus kegiatan"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Hapus master kegiatan "${item.nama}"? Kegiatan yang sudah memiliki sesi di cabang tidak dapat dihapus.`,
+                          )
+                        ) {
+                          deleteMutation.mutate(item.id);
+                        }
+                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-700"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   )}
                   <Link
                     to={`/kegiatan/${item.id}`}
@@ -348,27 +335,10 @@ export function KegiatanPage() {
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
-              Cabang <span className="text-red-500">*</span>
-            </label>
-            <select
-              required
-              value={form.cabangId}
-              disabled={user?.role === 'ADMIN_CABANG'}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, cabangId: e.target.value }))
-              }
-              className={inputClass}
-            >
-              <option value="">Pilih Cabang</option>
-              {(cabangListQuery.data ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nama} {c.wilayah ? `(${c.wilayah.nama})` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
+          <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+            Program ini berlaku untuk semua cabang. Setiap cabang mengisi sesi
+            pelaksanaan dan absensinya sendiri.
+          </p>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
@@ -379,7 +349,7 @@ export function KegiatanPage() {
               required
               value={form.nama}
               onChange={(e) => setForm((f) => ({ ...f, nama: e.target.value }))}
-              placeholder="Contoh: Pembacaan Zikir Pekan Pertama"
+              placeholder="Contoh: Hatim Naksi dan Qadiri"
               className={inputClass}
             />
           </div>

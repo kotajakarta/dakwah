@@ -14,6 +14,7 @@ export type ModulePermissionMap = Record<AppModuleKey, ModulePermissionFlags>;
 export interface AuthUser {
   id: string;
   email: string;
+  username?: string;
   nama: string;
   role: Role;
   scopeId: string | null;
@@ -23,6 +24,47 @@ export interface AuthUser {
   wilayahId: string | null;
   cabangId: string | null;
   permissions: ModulePermissionMap;
+  ssoRoleCode?: string | null;
+  divisi?: string | null;
+}
+
+export interface SsoAccessTokenPayload {
+  sub: string;
+  username?: string;
+  scope?: string;
+  client_id?: string;
+  userScope?: string | null;
+  divisi?: string | null;
+  wilayahId?: string | null;
+  cabangId?: string | null;
+  activeRoleCode?: string | null;
+  sid?: string;
+  iss?: string;
+  aud?: string | string[];
+  iat?: number;
+  exp?: number;
+}
+
+export interface SsoUserInfoResponse {
+  sub: string;
+  username?: string;
+  preferred_username?: string;
+  name?: string;
+  operatorName?: string;
+  scope?: string | null;
+  divisi?: string | null;
+  wilayahId?: string | null;
+  wilayahName?: string | null;
+  cabangId?: string | null;
+  cabangName?: string | null;
+  cabangKode?: string | null;
+  isGlobalScope?: boolean;
+  activeRole?: {
+    id: string;
+    code: string;
+    name: string;
+    level: number;
+  } | null;
 }
 
 export interface JwtPayload {

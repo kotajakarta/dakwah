@@ -8,7 +8,13 @@ import {
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ACCESS_TOKEN_KEY, api } from '../lib/api';
+import { api } from '../lib/api';
+import {
+  clearSsoTokens,
+  getStoredAccessToken,
+  logoutSso,
+  startSsoLogin,
+} from '../lib/sso';
 import type {
   AppModuleKey,
   AuthUser,
@@ -20,9 +26,9 @@ interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
-  refreshMe: () => Promise<void>;
+  loginWithSso: () => Promise<void>;
+  logout: () => Promise<void>;
+  refreshMe: () => Promise<AuthUser | null>;
   hasRole: (...roles: Role[]) => boolean;
   can: (module: AppModuleKey, action?: PermissionAction) => boolean;
 }
@@ -34,20 +40,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchMe = useCallback(async () => {
-    const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+  const fetchMe = useCallback(async (): Promise<AuthUser | null> => {
+    const token = getStoredAccessToken();
     if (!token) {
       setUser(null);
       setIsLoading(false);
-      return;
+      return null;
     }
 
     try {
       const res = await api.get<{ user: AuthUser }>('/auth/me');
       setUser(res.data.user);
+      return res.data.user;
     } catch {
-      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      clearSsoTokens();
       setUser(null);
+      return null;
     } finally {
       setIsLoading(false);
     }
@@ -68,23 +76,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [queryClient]);
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const res = await api.post<{ accessToken: string; user: AuthUser }>(
-        '/auth/login',
-        { email, password },
-      );
-      localStorage.setItem(ACCESS_TOKEN_KEY, res.data.accessToken);
-      setUser(res.data.user);
-      queryClient.clear();
-    },
-    [queryClient],
-  );
+  const loginWithSso = useCallback(async () => {
+    await startSsoLogin();
+  }, []);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
+  const logout = useCallback(async () => {
     setUser(null);
     queryClient.clear();
+    await logoutSso();
   }, [queryClient]);
 
   const hasRole = useCallback(
@@ -111,13 +110,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isLoading,
       isAuthenticated: Boolean(user),
-      login,
+      loginWithSso,
       logout,
       refreshMe: fetchMe,
       hasRole,
       can,
     }),
-    [user, isLoading, login, logout, fetchMe, hasRole, can],
+    [user, isLoading, loginWithSso, logout, fetchMe, hasRole, can],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

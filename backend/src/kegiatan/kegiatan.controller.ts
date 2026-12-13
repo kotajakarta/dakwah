@@ -22,6 +22,7 @@ import { AuthUser } from '../auth/auth.types';
 import {
   CreateKegiatanDto,
   CreateSesiDto,
+  KegiatanDetailQueryDto,
   ListKegiatanQueryDto,
   UpdateKegiatanDto,
   UpdateSesiDto,
@@ -45,8 +46,12 @@ export class KegiatanController {
 
   @RequirePermission(AppModuleKey.KEGIATAN, 'view')
   @Get(':id')
-  async findOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    const data = await this.kegiatanService.findOne(user, id);
+  async findOne(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Query() query: KegiatanDetailQueryDto,
+  ) {
+    const data = await this.kegiatanService.findOne(user, id, query);
     return { data };
   }
 
@@ -85,8 +90,13 @@ export class KegiatanController {
   async findSesi(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
+    @Query() query: KegiatanDetailQueryDto,
   ): Promise<{ data: SesiWithUrls[] }> {
-    const data = await this.kegiatanService.findSesiByKegiatan(user, id);
+    const data = await this.kegiatanService.findSesiByKegiatan(
+      user,
+      id,
+      query,
+    );
     return { data };
   }
 

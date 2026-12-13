@@ -345,7 +345,7 @@ export function LaporanPage() {
                     <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-500">
                       <tr>
                         <th className="px-5 py-2.5">Program Kegiatan</th>
-                        <th className="px-4 py-2.5">Cabang</th>
+                        <th className="px-4 py-2.5 text-right">Cabang</th>
                         <th className="px-3 py-2.5 text-right">Sesi</th>
                         <th className="px-3 py-2.5 text-right">H</th>
                         <th className="px-3 py-2.5 text-right">I</th>
@@ -365,8 +365,8 @@ export function LaporanPage() {
                               {KATEGORI_LABELS[r.kategori]}
                             </Badge>
                           </td>
-                          <td className="px-4 py-3 text-slate-600">
-                            {r.cabangNama}
+                          <td className="px-4 py-3 text-right text-slate-600">
+                            {r.totalCabang}
                           </td>
                           <td className="px-3 py-3 text-right text-slate-600">
                             {r.totalSesi}
