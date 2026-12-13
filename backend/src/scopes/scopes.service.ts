@@ -8,6 +8,7 @@ import {
 import { AppModuleKey, DataScope, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/auth.types';
+import { SsoScopeResolver } from '../auth/sso-scope.resolver';
 import {
   CreateScopeDto,
   ScopePermissionItemDto,
@@ -26,7 +27,10 @@ const MODULE_ORDER: AppModuleKey[] = [
 
 @Injectable()
 export class ScopesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly scopeResolver: SsoScopeResolver,
+  ) {}
 
   private normalizePermissions(
     input?: ScopePermissionItemDto[],
@@ -125,6 +129,7 @@ export class ScopesService {
       },
     });
 
+    this.scopeResolver.invalidate();
     return this.sortScopePermissions(created);
   }
 
@@ -211,6 +216,8 @@ export class ScopesService {
       }
     });
 
+    this.scopeResolver.invalidate();
+
     const updated = await this.prisma.accessScope.findUniqueOrThrow({
       where: { id },
       include: {
@@ -248,6 +255,7 @@ export class ScopesService {
     }
 
     await this.prisma.accessScope.delete({ where: { id } });
+    this.scopeResolver.invalidate();
     return { message: 'Scope berhasil dihapus.' };
   }
 }

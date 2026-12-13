@@ -1,9 +1,11 @@
 import { Suspense, lazy, type ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { AppShell } from './components/layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
+import { AuthCallbackPage } from './pages/AuthCallbackPage';
 import { Skeleton } from './components/ui/Primitives';
+import { hasSsoCallbackParams } from './lib/sso';
 import type { AppModuleKey } from './types/api';
 
 const DashboardPage = lazy(() =>
@@ -78,6 +80,11 @@ function PermissionRoute({
 
 export function App() {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
+
+  if (location.pathname === '/' && hasSsoCallbackParams(location.search)) {
+    return <AuthCallbackPage />;
+  }
 
   return (
     <Routes>
@@ -91,6 +98,7 @@ export function App() {
           )
         }
       />
+      <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
       <Route
         element={
@@ -110,57 +118,71 @@ export function App() {
         <Route
           path="wilayah-cabang"
           element={
-            <Suspense fallback={<PageFallback />}>
-              <WilayahCabangPage />
-            </Suspense>
+            <PermissionRoute module="WILAYAH_CABANG">
+              <Suspense fallback={<PageFallback />}>
+                <WilayahCabangPage />
+              </Suspense>
+            </PermissionRoute>
           }
         />
         <Route
           path="anggota"
           element={
-            <Suspense fallback={<PageFallback />}>
-              <AnggotaPage />
-            </Suspense>
+            <PermissionRoute module="ANGGOTA">
+              <Suspense fallback={<PageFallback />}>
+                <AnggotaPage />
+              </Suspense>
+            </PermissionRoute>
           }
         />
         <Route
           path="kegiatan"
           element={
-            <Suspense fallback={<PageFallback />}>
-              <KegiatanPage />
-            </Suspense>
+            <PermissionRoute module="KEGIATAN">
+              <Suspense fallback={<PageFallback />}>
+                <KegiatanPage />
+              </Suspense>
+            </PermissionRoute>
           }
         />
         <Route
           path="kegiatan/:id"
           element={
-            <Suspense fallback={<PageFallback />}>
-              <KegiatanDetailPage />
-            </Suspense>
+            <PermissionRoute module="KEGIATAN">
+              <Suspense fallback={<PageFallback />}>
+                <KegiatanDetailPage />
+              </Suspense>
+            </PermissionRoute>
           }
         />
         <Route
           path="absensi"
           element={
-            <Suspense fallback={<PageFallback />}>
-              <AbsensiPage />
-            </Suspense>
+            <PermissionRoute module="ABSENSI">
+              <Suspense fallback={<PageFallback />}>
+                <AbsensiPage />
+              </Suspense>
+            </PermissionRoute>
           }
         />
         <Route
           path="absensi/:sesiId"
           element={
-            <Suspense fallback={<PageFallback />}>
-              <AbsensiPage />
-            </Suspense>
+            <PermissionRoute module="ABSENSI">
+              <Suspense fallback={<PageFallback />}>
+                <AbsensiPage />
+              </Suspense>
+            </PermissionRoute>
           }
         />
         <Route
           path="laporan"
           element={
-            <Suspense fallback={<PageFallback />}>
-              <LaporanPage />
-            </Suspense>
+            <PermissionRoute module="LAPORAN">
+              <Suspense fallback={<PageFallback />}>
+                <LaporanPage />
+              </Suspense>
+            </PermissionRoute>
           }
         />
         <Route

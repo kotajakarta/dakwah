@@ -336,6 +336,10 @@ export function ScopeMatrixTab({ scopes, isLoading }: ScopeMatrixTabProps) {
             <p className="text-xs text-slate-500">
               Pilih scope untuk mengatur matriks hak akses
             </p>
+            <p className="mt-1 text-[11px] text-slate-400">
+              Kode scope dicocokkan dengan kode role SSO; jika tidak ada yang
+              cocok, dipakai scope sistem sesuai role.
+            </p>
           </div>
           {canCreateScope && (
             <Button size="sm" onClick={openCreateModal}>
@@ -618,7 +622,8 @@ export function ScopeMatrixTab({ scopes, isLoading }: ScopeMatrixTabProps) {
                 className={inputClass}
               />
               <p className="mt-1 text-[11px] text-slate-500">
-                Huruf kapital, angka, dan underscore (_) saja.
+                Huruf kapital, angka, dan underscore (_) saja. Samakan dengan
+                kode role di SSO agar berlaku untuk role tersebut.
               </p>
             </div>
           )}

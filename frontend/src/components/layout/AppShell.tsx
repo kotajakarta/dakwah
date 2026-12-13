@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import {
   LayoutDashboard,
   MapPin,
@@ -7,13 +7,12 @@ import {
   CalendarDays,
   ClipboardCheck,
   BarChart3,
-  ShieldCheck,
   LogOut,
   Menu,
   X,
-  BookOpen,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { APP_LOGO_URL } from '../../lib/branding';
 import { ROLE_LABELS } from '../../lib/format';
 import type { AppModuleKey } from '../../types/api';
 
@@ -66,35 +65,24 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
       },
     ],
   },
-  {
-    title: 'Administrasi',
-    items: [
-      {
-        to: '/users',
-        label: 'Manajemen User',
-        icon: ShieldCheck,
-        module: 'USERS',
-      },
-    ],
-  },
 ];
 
 export function AppShell() {
   const { user, logout, can } = useAuth();
-  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
+    void logout();
   };
 
   const renderNav = (onSelect?: () => void) => (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center gap-2.5 border-b border-slate-200 px-4">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white">
-          <BookOpen className="h-4 w-4" strokeWidth={2} />
-        </div>
+        <img
+          src={APP_LOGO_URL}
+          alt="Logo Divisi Dakwah"
+          className="h-9 w-9 shrink-0 object-contain"
+        />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-slate-900">
             Divisi Dakwah
@@ -211,13 +199,22 @@ export function AppShell() {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-sm font-medium text-slate-700 lg:hidden">
-              Divisi Dakwah
-            </span>
+            <div className="flex items-center gap-2 lg:hidden">
+              <img
+                src={APP_LOGO_URL}
+                alt="Logo Divisi Dakwah"
+                className="h-6 w-6 shrink-0 object-contain"
+              />
+              <span className="text-sm font-medium text-slate-700">
+                Divisi Dakwah
+              </span>
+            </div>
           </div>
           {user && (
             <div className="flex items-center gap-2 text-xs text-slate-500">
-              <span className="hidden sm:inline">{user.email}</span>
+              <span className="hidden sm:inline">
+                {user.username || user.email}
+              </span>
               <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-800">
                 {user.scope?.nama ?? ROLE_LABELS[user.role]}
               </span>

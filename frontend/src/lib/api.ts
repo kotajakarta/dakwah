@@ -1,9 +1,20 @@
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
+import {
+  ACCESS_TOKEN_KEY,
+  clearSsoTokens,
+  getStoredAccessToken,
+  hasSsoCallbackParams,
+  refreshSsoToken,
+} from './sso';
+
+export { ACCESS_TOKEN_KEY };
 
 const baseURL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api';
 
-export const ACCESS_TOKEN_KEY = 'dakwah_access_token';
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
 
 export const api = axios.create({
   baseURL,
@@ -13,7 +24,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+  const token = getStoredAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -22,16 +33,28 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => response,
-  (error: unknown) => {
+  async (error: unknown) => {
     if (
-      typeof error === 'object' &&
-      error !== null &&
-      'response' in error &&
-      (error as { response?: { status?: number } }).response?.status === 401
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      error.config
     ) {
+      const originalConfig = error.config as RetryableRequestConfig;
+      if (!originalConfig._retry) {
+        originalConfig._retry = true;
+        const newAccessToken = await refreshSsoToken();
+        if (newAccessToken) {
+          originalConfig.headers.Authorization = `Bearer ${newAccessToken}`;
+          return api.request(originalConfig);
+        }
+      }
+
       const currentPath = window.location.pathname;
-      if (currentPath !== '/login') {
-        localStorage.removeItem(ACCESS_TOKEN_KEY);
+      const isSsoCallback =
+        currentPath === '/auth/callback' ||
+        (currentPath === '/' && hasSsoCallbackParams(window.location.search));
+      if (currentPath !== '/login' && !isSsoCallback) {
+        clearSsoTokens();
         window.dispatchEvent(new Event('dakwah:unauthorized'));
       }
     }
