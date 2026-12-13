@@ -1,0 +1,41 @@
+[Unit]
+Description=Aplikasi Web Divisi Dakwah (NestJS + React SPA)
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+ContainerName=dakwah
+Image=localhost/dakwah:latest
+Network=global_net
+
+# File environment runtime (otomatis disesuaikan oleh dep.sh saat install ke Quadlet)
+EnvironmentFile=%h/webku/dakwah/.env
+
+Environment=NODE_ENV=production
+Environment=HOST=0.0.0.0
+Environment=PORT=3001
+Environment=FRONTEND_DIST_DIR=/app/public
+
+# Aktifkan baris di bawah jika perlu akses langsung dari host lokal (bukan hanya via reverse proxy di global_net)
+# PublishPort=127.0.0.1:3001:3001
+
+# Hardening container rootless
+NoNewPrivileges=true
+DropCapability=ALL
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,size=64m
+
+# Healthcheck internal
+HealthCmd=node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=3
+HealthStartPeriod=20s
+
+[Service]
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=120
+
+[Install]
+WantedBy=default.target

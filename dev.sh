@@ -127,6 +127,23 @@ fi
 BACKEND_PID=""
 FRONTEND_PID=""
 
+kill_port() {
+  local port="$1"
+  local pids=""
+  if command -v lsof >/dev/null 2>&1; then
+    pids="$(lsof -ti "tcp:${port}" -sTCP:LISTEN 2>/dev/null || true)"
+  elif command -v fuser >/dev/null 2>&1; then
+    pids="$(fuser "${port}/tcp" 2>/dev/null || true)"
+  fi
+
+  if [[ -n "$pids" ]]; then
+    echo "[dev.sh] Menghentikan proses pada port ${port} (PID: ${pids//$'\n'/ })..."
+    # shellcheck disable=SC2086
+    kill -9 $pids 2>/dev/null || true
+    sleep 0.5
+  fi
+}
+
 cleanup() {
   local exit_code=$?
   echo ""
@@ -137,6 +154,7 @@ cleanup() {
   if [[ -n "$BACKEND_PID" ]] && kill -0 "$BACKEND_PID" 2>/dev/null; then
     kill "$BACKEND_PID" 2>/dev/null || true
   fi
+  kill_port 3034
   if [[ "$SERVE_STARTED" -eq 1 ]]; then
     tailscale serve --https=443 off >/dev/null 2>&1 || true
   fi
@@ -145,6 +163,8 @@ cleanup() {
 }
 
 trap cleanup INT TERM EXIT
+
+kill_port 3034
 
 echo "============================================================"
 echo " Divisi Dakwah Monorepo — Mode: ${MODE}"
